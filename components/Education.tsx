@@ -1,27 +1,87 @@
-import { useState } from "react";
-import { BookOpen, ExternalLink, BrainCircuit } from "lucide-react";
-import { localized, topics, researchLinks } from "@/lib/education";
+import type { CSSProperties } from "react";
+import {
+  Activity,
+  HeartPulse,
+  CloudLightning,
+  MoonStar,
+  CloudRain,
+  Repeat2,
+  ShieldAlert,
+  Focus,
+  BookOpenCheck,
+  BatteryLow,
+  HeartHandshake,
+  Link2,
+  RefreshCcw,
+  Target,
+  GraduationCap,
+  ExternalLink,
+  ArrowUpRight,
+  Search,
+  CheckCircle2,
+  ListChecks,
+  Info,
+  CircleAlert,
+  type LucideIcon,
+} from "lucide-react";
+import {
+  localized,
+  topics,
+  scholarSearch,
+  type TopicContent,
+} from "@/lib/education";
 import type { Lang } from "@/lib/types";
+
+const icons: Record<string, LucideIcon> = {
+  stress: CloudLightning,
+  panic: HeartPulse,
+  anxiety: Activity,
+  insomnia: MoonStar,
+  depression: CloudRain,
+  ocd: Repeat2,
+  trauma: ShieldAlert,
+  attention: Focus,
+  memory: BookOpenCheck,
+  burnout: BatteryLow,
+  emotion: HeartHandshake,
+  addiction: Link2,
+  rumination: RefreshCcw,
+  motivation: Target,
+};
+const theme = (topic: TopicContent) =>
+  ({
+    "--topic-color": topic.color,
+    "--topic-tint": topic.tint,
+    "--topic-shape": topic.shape,
+  }) as CSSProperties;
+function TopicIcon({ topic }: { topic: TopicContent }) {
+  const Icon = icons[topic.id];
+  return (
+    <span aria-hidden="true" className="topic-icon">
+      <Icon />
+    </span>
+  );
+}
 export function ResearchLinks({ q, l }: { q: string; l: Lang }) {
   return (
-    <div className="flex flex-wrap gap-2">
-      <p className="w-full">
+    <div className="scholar-link-wrap">
+      <a
+        className="btn scholar-link"
+        href={scholarSearch(q || "neuroscience mental health")}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <GraduationCap />
         {l === "fa"
-          ? "منابع پژوهشی و آموزشی"
-          : "Research and education sources"}
-      </p>
-      {researchLinks(q).map((r) => (
-        <a
-          className="btn"
-          key={r.name}
-          href={r.url}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {r.name}
-          <ExternalLink size={16} />
-        </a>
-      ))}
+          ? "مقالات مرتبط در Google Scholar"
+          : "Find related papers on Google Scholar"}
+        <ExternalLink size={16} aria-hidden="true" />
+      </a>
+      <small>
+        {l === "fa"
+          ? "نتایج در زبانه جدید باز می‌شوند."
+          : "Results open in a new tab."}
+      </small>
     </div>
   );
 }
@@ -39,16 +99,31 @@ export function Topics({
   const items = topics.filter(
     (t) =>
       !query ||
-      norm([...t.title, ...t.description, t.query].join(" ")).includes(
-        norm(query),
-      ),
+      norm(
+        [...t.title, ...t.description, ...t.symptoms.flat(), t.query].join(" "),
+      ).includes(norm(query)),
   );
+  if (!items.length) return null;
   return (
-    <div className="tiles">
+    <div className="topic-grid">
       {items.map((t) => (
-        <button className="tile" key={t.id} onClick={() => onSelect(t.id)}>
-          <BrainCircuit />
+        <button
+          type="button"
+          className="topic-card"
+          style={theme(t)}
+          key={t.id}
+          data-topic={t.id}
+          onClick={() => onSelect(t.id)}
+        >
+          <div className="topic-card-top">
+            <TopicIcon topic={t} />
+            <ArrowUpRight className="topic-arrow" aria-hidden="true" />
+          </div>
           <strong>{localized(t.title, l)}</strong>
+          <p>{localized(t.description, l)}</p>
+          <span className="topic-read">
+            {l === "fa" ? "علائم و راهکارها" : "Signs and coping tips"}
+          </span>
         </button>
       ))}
     </div>
@@ -63,57 +138,125 @@ export function Topic({
   id: string;
   ask: () => void;
 }) {
-  const t = topics.find((t) => t.id === id);
+  const t = topics.find((topic) => topic.id === id);
   if (!t) return null;
+  const fa = l === "fa";
   return (
-    <section className="panel stack">
-      <h2>{localized(t.title, l)}</h2>
-      <p>{localized(t.description, l)}</p>
-      <p>
-        {l === "fa"
-          ? "این معرفی برای آشنایی علمی است و ابزار تشخیص یا درمان نیست. در صورت علائم حاد یا نگرانی پزشکی، از متخصص دارای مجوز کمک بگیرید."
-          : "This overview is educational and is not a diagnosis or treatment. Seek a licensed clinician for acute symptoms or medical concerns."}
-      </p>
+    <section
+      className="panel topic-detail stack"
+      style={theme(t)}
+      data-topic={t.id}
+    >
+      <div className="topic-detail-heading">
+        <TopicIcon topic={t} />
+        <div>
+          <h2>{localized(t.title, l)}</h2>
+          <p>
+            {fa
+              ? "راهنمای آموزشی سلامت و علوم اعصاب"
+              : "Mental health and neuroscience guide"}
+          </p>
+        </div>
+      </div>
+      <section className="topic-block">
+        <h3>
+          <Info />
+          {fa ? "چیست؟" : "What is it?"}
+        </h3>
+        <p>{localized(t.description, l)}</p>
+      </section>
+      <section className="topic-block">
+        <h3>
+          <ListChecks />
+          {fa ? "نشانه‌های رایج" : "Common signs"}
+        </h3>
+        <ul className="topic-list">
+          {t.symptoms.map((s, i) => (
+            <li key={i}>
+              <span className="topic-bullet" aria-hidden="true" />
+              {localized(s, l)}
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="topic-block topic-coping">
+        <h3>
+          <CheckCircle2 />
+          {fa ? "راهکارهای عمومی مقابله" : "General coping strategies"}
+        </h3>
+        <ul className="topic-list">
+          {t.coping.map((s, i) => (
+            <li key={i}>
+              <CheckCircle2 size={18} aria-hidden="true" />
+              {localized(s, l)}
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="topic-help">
+        <h3>
+          <CircleAlert />
+          {fa ? "چه زمانی کمک بگیریم؟" : "When to seek help"}
+        </h3>
+        <p>{localized(t.help, l)}</p>
+      </section>
+      <small>
+        {fa
+          ? "محتوا آموزشی است؛ نشانه‌ها به‌تنهایی تشخیص نیستند و این راهکارها جایگزین ارزیابی، درمان یا تجویز متخصص دارای مجوز نیستند."
+          : "This content is educational. Signs alone do not establish a diagnosis, and these strategies do not replace assessment, treatment or prescribing by a licensed professional."}
+      </small>
       <ResearchLinks q={t.query} l={l} />
       <button className="primary" onClick={ask}>
-        {l === "fa" ? "پرسش آموزشی" : "Ask an educational question"}
+        {fa ? "پرسش آموزشی" : "Ask an educational question"}
       </button>
     </section>
   );
 }
 export function Research({ l }: { l: Lang }) {
-  const [q, Q] = useState("");
-  const [term, T] = useState("");
+  const fa = l === "fa";
   return (
-    <section className="panel stack">
-      <h2>
-        <BookOpen /> {l === "fa" ? "جست‌وجوی پژوهش‌ها" : "Research search"}
-      </h2>
+    <section className="panel stack scholar-panel">
+      <div className="scholar-heading">
+        <span className="scholar-icon">
+          <GraduationCap />
+        </span>
+        <div>
+          <h2>{fa ? "جست‌وجوی پژوهش‌ها" : "Research search"}</h2>
+          <p>Google Scholar</p>
+        </div>
+      </div>
       <p>
-        {l === "fa"
-          ? "عبارت علمی (ترجیحاً انگلیسی) وارد کنید. پیوندها جست‌وجوی واقعی هر پایگاه را در زبانه جدید باز می‌کنند."
-          : "Enter a scientific search term. Links open the actual database search in a new tab."}
+        {fa
+          ? "موضوع یا عبارت علمی (ترجیحاً انگلیسی) وارد کنید. نتایج واقعی گوگل اسکولار در زبانه جدید باز می‌شوند."
+          : "Enter a topic or scientific phrase. Google Scholar search results open in a new tab."}
       </p>
       <form
-        className="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          T(q.trim());
-        }}
+        className="search scholar-form"
+        action="https://scholar.google.com/scholar"
+        method="get"
+        target="_blank"
+        rel="noopener noreferrer"
       >
+        <Search aria-hidden="true" />
         <input
-          value={q}
+          type="search"
+          name="q"
           maxLength={200}
-          onChange={(e) => Q(e.target.value)}
+          required
+          aria-label={fa ? "عبارت جست‌وجو" : "Search query"}
           placeholder={
-            l === "fa"
-              ? "مثلاً anxiety neuroscience"
-              : "e.g. anxiety neuroscience"
+            fa ? "مثلاً anxiety neuroscience" : "e.g. anxiety neuroscience"
           }
         />
-        <button className="primary">{l === "fa" ? "جست‌وجو" : "Search"}</button>
+        <button type="submit" className="primary">
+          {fa ? "جست‌وجو" : "Search"}
+        </button>
       </form>
-      <ResearchLinks q={term || "neuroscience mental health"} l={l} />
+      <small>
+        {fa
+          ? "اطلاعات شخصی یا پزشکی را در کادر جست‌وجو وارد نکنید."
+          : "Do not enter personal or medical identifiers in the search box."}
+      </small>
     </section>
   );
 }
@@ -140,8 +283,8 @@ export function About({ l }: { l: Lang }) {
           </strong>
           <p>
             {fa
-              ? "پژوهش دکتری تحت راهنمایی پروفسور کریستیانو کیامولرا در بخش داروشناسی؛ اعتبارسنجی سامانه لمسی ارزیابی شناخت در جوندگان، طراحی پارادایم‌های رفتاری، یادگیری مبتنی بر نشانه‌های شنیداری و تحلیل آماری."
-              : "Doctoral research supervised by Prof. Cristiano Chiamulera in Pharmacology; validation of rodent touchscreen cognitive assessment, behavioral paradigms, auditory cue learning and statistical analysis."}
+              ? "پژوهش دکتری در بخش داروشناسی؛ اعتبارسنجی سامانه لمسی ارزیابی شناخت در جوندگان، طراحی پارادایم‌های رفتاری، یادگیری مبتنی بر نشانه‌های شنیداری و تحلیل آماری."
+              : "Doctoral research in Pharmacology; validation of rodent touchscreen cognitive assessment, behavioral paradigms, auditory cue learning and statistical analysis."}
           </p>
         </li>
         <li>

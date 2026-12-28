@@ -415,3 +415,236 @@ canvas {
     break-after: avoid;
   }
 }
+
+/* Bilingual educational topics */
+.topic-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+.workspace .topic-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.topic-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: start;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid color-mix(in srgb, var(--topic-color) 20%, white);
+  border-radius: 20px;
+  background: linear-gradient(155deg, var(--topic-tint), #fff 80%);
+  color: var(--ink);
+  box-shadow: 0 7px 22px #192c4a0b;
+}
+.topic-card:hover,
+.topic-card:focus-visible {
+  border-color: var(--topic-color);
+  background: var(--topic-tint);
+  color: var(--ink);
+  transform: translateY(-3px);
+  outline-offset: 3px;
+}
+.topic-card-top {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.topic-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 58px;
+  height: 58px;
+  border-radius: var(--topic-shape);
+  color: white;
+  background: var(--topic-color);
+}
+.topic-icon svg {
+  width: 29px;
+  height: 29px;
+  stroke-width: 1.8;
+}
+.topic-arrow {
+  color: var(--topic-color);
+  width: 18px;
+  height: 18px;
+  opacity: 0.8;
+}
+[dir="rtl"] .topic-arrow {
+  transform: scaleX(-1);
+}
+.topic-card strong {
+  font-size: 1.04rem;
+  line-height: 1.5;
+  font-weight: 750;
+  color: var(--topic-color);
+}
+.topic-card p {
+  color: #475569;
+  font-size: 0.88rem;
+  font-weight: 400;
+  line-height: 1.65;
+}
+.topic-read {
+  margin-top: auto;
+  font-size: 0.82rem;
+  color: var(--topic-color);
+  font-weight: 650;
+}
+.topic-detail {
+  border-top: 5px solid var(--topic-color);
+}
+.topic-detail-heading {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 12px;
+  background: var(--topic-tint);
+  border-radius: 15px;
+}
+.topic-detail-heading h2 {
+  color: var(--topic-color);
+}
+.topic-detail-heading p {
+  font-size: 0.9rem;
+}
+.topic-block {
+  border: 1px solid #e0e8f3;
+  padding: 15px;
+  border-radius: 14px;
+}
+.topic-block h3,
+.topic-help h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--topic-color);
+  font-size: 1.16rem;
+  margin: 0 0 9px;
+}
+.topic-list {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.topic-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.topic-list li svg {
+  flex: 0 0 18px;
+  color: var(--topic-color);
+  margin-top: 4px;
+}
+.topic-bullet {
+  flex: 0 0 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--topic-color);
+  margin-top: 11px;
+}
+.topic-coping {
+  background: color-mix(in srgb, var(--topic-tint) 70%, white);
+  border-color: color-mix(in srgb, var(--topic-color) 16%, white);
+}
+.topic-help {
+  border-inline-start: 4px solid var(--topic-color);
+  background: #f7f9fc;
+  padding: 15px;
+  border-radius: 10px;
+}
+.scholar-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.scholar-heading h2 {
+  margin: 0;
+}
+.scholar-icon {
+  display: grid;
+  place-items: center;
+  background: #e9f1ff;
+  color: var(--accent);
+  height: 56px;
+  width: 56px;
+  border-radius: 15px;
+  flex-shrink: 0;
+}
+.scholar-icon svg {
+  width: 30px;
+  height: 30px;
+}
+.scholar-form {
+  margin: 5px 0;
+}
+.scholar-form input[type="search"] {
+  flex: 1;
+  width: 0;
+}
+.scholar-form .primary {
+  flex-shrink: 0;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.scholar-link-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.scholar-link {
+  justify-content: flex-start;
+}
+@media (max-width: 1020px) {
+  .topic-grid,
+  .workspace .topic-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .topic-grid,
+  .workspace .topic-grid {
+    gap: 9px;
+  }
+  .topic-card {
+    padding: 12px;
+    gap: 8px;
+    border-radius: 15px;
+  }
+  .topic-card .topic-icon {
+    width: 46px;
+    height: 46px;
+  }
+  .topic-card .topic-icon svg {
+    width: 24px;
+    height: 24px;
+  }
+  .topic-card p {
+    font-size: 0.84rem;
+  }
+  .topic-card strong {
+    font-size: 0.94rem;
+  }
+  .topic-read {
+    font-size: 0.78rem;
+  }
+  .topic-detail-heading {
+    align-items: flex-start;
+  }
+  .topic-detail-heading h2 {
+    font-size: 1.32rem;
+  }
+  .scholar-form .primary {
+    font-size: 0.9rem;
+  }
+}

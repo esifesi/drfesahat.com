@@ -113,16 +113,33 @@ test("site origin allows actual production host and rejects an unrelated origin"
   );
 });
 test("fourteen unique bilingual educational topics", async () => {
-  const { topics, researchLinks } = await import("../lib/education.ts");
+  const { topics, researchLinks, scholarSearch } =
+    await import("../lib/education.ts");
   assert.equal(topics.length, 14);
   assert.equal(new Set(topics.map((t) => t.id)).size, 14);
+  assert.equal(new Set(topics.map((t) => t.color)).size, 14);
+  assert.equal(new Set(topics.map((t) => t.shape)).size, 14);
+  assert.equal(
+    new URL(scholarSearch(" اضطراب & sleep ")).searchParams.get("q"),
+    "اضطراب & sleep",
+  );
   for (const t of topics) {
     assert.equal(t.title.length, 2);
     assert.equal(t.description.length, 2);
-    assert.ok(
-      researchLinks(t.query)[0].url.startsWith(
-        "https://pubmed.ncbi.nlm.nih.gov/?term=",
-      ),
-    );
+    for (const section of [t.symptoms, t.coping]) {
+      assert.ok(section.length >= 3);
+      assert.ok(
+        section.every(
+          (pair) => pair.length === 2 && pair.every((s) => s.trim()),
+        ),
+      );
+    }
+    assert.ok(t.help.every(Boolean));
+    const links = researchLinks(t.query);
+    assert.equal(links.length, 1);
+    const url = new URL(links[0].url);
+    assert.equal(url.origin, "https://scholar.google.com");
+    assert.equal(url.pathname, "/scholar");
+    assert.equal(url.searchParams.get("q"), t.query);
   }
 });
