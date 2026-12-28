@@ -103,5 +103,13 @@
   "edit": "Edit",
   "busy": "Working…",
   "limit": "seconds / MB",
-  "legalText": "This material is strictly for scientific, educational and informational purposes. It does not provide medical, psychiatric or clinical psychological diagnosis, treatment or prescriptions and creates no practitioner–patient relationship.\nThis unsigned document carries no personal signature of Dr. Ehsan Fesahat. It has no validity as a medical certificate, prescription or legal report.\nAI outputs obtained with a personal API key may contain errors, omissions or outdated information. Independently verify them before use.\nFor acute symptoms or medication concerns, consult a licensed clinician. In an emergency, contact local emergency services immediately.\nThird-party API processing is subject to the selected provider’s privacy terms.\nTo the fullest extent permitted by applicable law, Dr. Ehsan Fesahat (PhD in Neuroscience, Psychological and Psychiatric Sciences, and Movement Sciences, a research doctorate) and the platform operators disclaim all liability for loss or damage arising from use of or reliance on this material. Mandatory legal rights remain unaffected."
+  "legalText": "This material is strictly for scientific, educational and informational purposes. It does not provide medical, psychiatric or clinical psychological diagnosis, treatment or prescriptions and creates no practitioner–patient relationship.\nThis unsigned document carries no personal signature of Dr. Ehsan Fesahat. It has no validity as a medical certificate, prescription or legal report.\nAI outputs obtained with a personal API key may contain errors, omissions or outdated information. Independently verify them before use.\nFor acute symptoms or medication concerns, consult a licensed clinician. In an emergency, contact local emergency services immediately.\nThird-party API processing is subject to the selected provider’s privacy terms.\nTo the fullest extent permitted by applicable law, Dr. Ehsan Fesahat (PhD in Neuroscience, Psychological and Psychiatric Sciences, and Movement Sciences, a research doctorate) and the platform operators disclaim all liability for loss or damage arising from use of or reliance on this material. Mandatory legal rights remain unaffected.",
+  "research": "Research sources",
+  "about": "About Dr. Fesahat",
+  "resend": "Resend confirmation email",
+  "unverified": "Please confirm your email or request a new link.",
+  "authLink": "Confirmation or recovery link is invalid. Request a fresh link on this site.",
+  "databaseSetup": "Database not ready. The administrator must run schema.sql in Supabase and check the connection.",
+  "serverSetup": "Supabase server secret is not configured in Vercel.",
+  "consentRequired": "Accept data processing consent in Account first."
 }

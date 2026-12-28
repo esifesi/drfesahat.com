@@ -2,7 +2,9 @@ import { useState } from "react";
 import { api, db, clearKeys, UI } from "@/lib/client";
 export default function Account({ u }: { u: UI }) {
   const { d, p, run, l } = u;
-  const [mode, set] = useState<"login" | "signup" | "reset">("login");
+  const [mode, set] = useState<"login" | "signup" | "reset" | "resend">(
+    "login",
+  );
   const [email, E] = useState(""),
     [password, P] = useState(""),
     [name, N] = useState(p?.name || "");
@@ -102,8 +104,19 @@ export default function Account({ u }: { u: UI }) {
                 })
               : mode === "login"
                 ? await db.auth.signInWithPassword({ email, password })
-                : await db.auth.resetPasswordForEmail(email, { redirectTo });
-          if (result.error) throw Error("authError");
+                : mode === "resend"
+                  ? await db.auth.resend({
+                      type: "signup",
+                      email,
+                      options: { emailRedirectTo: redirectTo },
+                    })
+                  : await db.auth.resetPasswordForEmail(email, { redirectTo });
+          if (result.error) {
+            const code = result.error.code;
+            if (code === "email_not_confirmed") throw Error("unverified");
+            if (result.error.status === 429) throw Error("rate");
+            throw Error("authError");
+          }
           if (mode === "login") {
             location.assign("/" + l + "?tab=ask");
             return;
@@ -125,7 +138,7 @@ export default function Account({ u }: { u: UI }) {
           onChange={(e) => E(e.target.value)}
         />
       </label>
-      {mode !== "reset" && (
+      {mode !== "reset" && mode !== "resend" && (
         <label>
           {d.password}
           <input
@@ -139,7 +152,7 @@ export default function Account({ u }: { u: UI }) {
       )}
       {mode === "signup" && consent}
       <button className="primary">{d[mode]}</button>
-      {(["login", "signup", "reset"] as const)
+      {(["login", "signup", "reset", "resend"] as const)
         .filter((m) => m !== mode)
         .map((m) => (
           <button type="button" key={m} onClick={() => set(m)}>

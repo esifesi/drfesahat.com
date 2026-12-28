@@ -3,12 +3,14 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Profile } from "./types";
+import { siteOrigin, trustedRequest } from "./site";
 export const lang = z.enum(["fa", "en"]),
   id = z.uuid(),
   text = z.string().trim().min(1).max(12000);
 export const url = process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-export const origin = () => new URL(process.env.NEXT_PUBLIC_SITE_URL!).origin;
+  anon = (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!;
+export const origin = siteOrigin;
 export async function session() {
   const jar = await cookies();
   return createServerClient(url, anon, {
@@ -45,16 +47,26 @@ async function context(bucket: string, max: number) {
     data: { user },
   } = await db.auth.getUser();
   if (!user?.email_confirmed_at || !user.email) fail("loginFirst", 401);
-  const profile = checked(
-    await db.from("profiles").select("*").eq("id", user.id).single(),
-  ) as Profile & { consent_at: string | null };
-  const service = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+  const profileResult = await db
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
+    .single();
+  if (profileResult.error || !profileResult.data) fail("databaseSetup", 503);
+  const profile = profileResult.data as Profile & { consent_at: string | null };
+  const secret =
+    process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!secret) fail("serverSetup", 503);
+  const service = createClient(url, secret, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  if (
-    !checked(await service.rpc("take_quota", { u: user.id, b: bucket, n: max }))
-  )
-    fail("rate", 429);
+  const quota = await service.rpc("take_quota", {
+    u: user.id,
+    b: bucket,
+    n: max,
+  });
+  if (quota.error) fail("databaseSetup", 503);
+  if (!quota.data) fail("rate", 429);
   const can = (p: string) =>
     profile.role === "super_admin" ||
     (profile.role === "staff" && profile.permissions.includes(p));
@@ -84,7 +96,7 @@ export function route<S extends z.ZodType>(
   return async (req: Request) => {
     try {
       if (
-        req.headers.get("origin") !== origin() ||
+        !trustedRequest(req) ||
         !req.headers.get("content-type")?.startsWith("application/json")
       )
         fail();
@@ -100,7 +112,7 @@ export function route<S extends z.ZodType>(
           ["consent", "delete"].includes((input.data as { op: string }).op)
         )
       )
-        fail("consent");
+        fail("consentRequired");
       const out = await handler(input.data, c);
       return out instanceof Response
         ? out

@@ -84,3 +84,45 @@ test("Postgres roles, search, private drafts, template access, quotas and accoun
     await db.close();
   }
 });
+
+test("site origin allows actual production host and rejects an unrelated origin", async () => {
+  const { trustedRequest, siteOrigin } = await import("../lib/site.ts");
+  const actual = "https://drfesahat-com.vercel.app";
+  assert.equal(siteOrigin(new Request(actual + "/fa/auth")), actual);
+  assert.equal(
+    trustedRequest(
+      new Request(actual + "/api/ai", { headers: { origin: actual } }),
+    ),
+    true,
+  );
+  assert.equal(
+    trustedRequest(
+      new Request(actual + "/api/ai", {
+        headers: { origin: "https://other.invalid" },
+      }),
+    ),
+    false,
+  );
+  assert.equal(
+    trustedRequest(
+      new Request("https://other.invalid/api/ai", {
+        headers: { origin: actual },
+      }),
+    ),
+    false,
+  );
+});
+test("fourteen unique bilingual educational topics", async () => {
+  const { topics, researchLinks } = await import("../lib/education.ts");
+  assert.equal(topics.length, 14);
+  assert.equal(new Set(topics.map((t) => t.id)).size, 14);
+  for (const t of topics) {
+    assert.equal(t.title.length, 2);
+    assert.equal(t.description.length, 2);
+    assert.ok(
+      researchLinks(t.query)[0].url.startsWith(
+        "https://pubmed.ncbi.nlm.nih.gov/?term=",
+      ),
+    );
+  }
+});

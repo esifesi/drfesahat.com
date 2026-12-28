@@ -23,6 +23,8 @@ import Account from "./Account";
 import Answer from "./Answer";
 import Assistant, { Settings } from "./Assistant";
 import Admin from "./Admin";
+import { About, Topics, Topic, Research, ResearchLinks } from "./Education";
+import { topics, localized } from "@/lib/education";
 const initial: Connection = {
   key: "",
   provider: "openai",
@@ -36,6 +38,7 @@ export default function Portal({
   admin?: boolean;
 }) {
   const d = messages[l];
+  const isTopic = (v: string) => topics.some((t) => "topic-" + t.id === v);
   const [tab, T] = useState(admin ? "admin" : "home"),
     [p, P] = useState<Profile | null>(null),
     [auth, A] = useState(initial),
@@ -70,21 +73,29 @@ export default function Portal({
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     if (
-      !admin &&
-      [
-        "account",
-        "history",
-        "settings",
-        "ask",
-        "library",
-        "qa",
-        "faq",
-        "article",
-        "home",
-      ].includes(params.get("tab") || "")
+      (!admin &&
+        [
+          "account",
+          "history",
+          "settings",
+          "ask",
+          "library",
+          "qa",
+          "faq",
+          "article",
+          "home",
+          "about",
+          "research",
+          "search",
+        ].includes(params.get("tab") || "")) ||
+      (!admin && isTopic(params.get("tab") || ""))
     )
       T(params.get("tab")!);
-    if (params.get("error")) N(d.authError);
+    if (params.get("q")) Q(params.get("q")!.slice(0, 120));
+    if (params.get("error")) {
+      N(d.authLink);
+      T("account");
+    }
     if (!db) {
       Y(true);
       return;
@@ -94,17 +105,21 @@ export default function Portal({
       const {
         data: { user },
       } = await client.auth.getUser();
-      const { data } = await client.from("settings").select("*").throwOnError();
-      C(data);
+      const settingsResult = await client.from("settings").select("*");
+      if (settingsResult.error) N(d.databaseSetup);
+      else C(settingsResult.data || []);
       if (user) {
-        const profile = (
-          await client
-            .from("profiles")
-            .select("*")
-            .eq("id", user.id)
-            .single()
-            .throwOnError()
-        ).data as Profile;
+        const profileResult = await client
+          .from("profiles")
+          .select("*")
+          .eq("id", user.id)
+          .single();
+        if (profileResult.error || !profileResult.data) {
+          N(d.databaseSetup);
+          P(null);
+          return;
+        }
+        const profile = profileResult.data as Profile;
         P(profile);
         if (!profile.consent_at) T("account");
         const k = "key:" + user.id;
@@ -130,7 +145,15 @@ export default function Portal({
     M(25);
     R([]);
     N("");
-    history.replaceState(null, "", "/" + l + "?tab=" + t);
+    history.replaceState(
+      null,
+      "",
+      "/" +
+        l +
+        "?tab=" +
+        t +
+        (t === "search" ? "&q=" + encodeURIComponent(q) : ""),
+    );
     scrollTo(0, 0);
   }
   useEffect(() => {
@@ -159,7 +182,7 @@ export default function Portal({
           ? await client.rpc("search_entries", { q, l })
           : await query;
       if (active) {
-        if (error) N(d.failed);
+        if (error) N(d.databaseSetup);
         else R(data || []);
       }
     }
@@ -167,7 +190,7 @@ export default function Portal({
     return () => {
       active = false;
     };
-  }, [tab, limit, ready, p, refresh]);
+  }, [tab, limit, ready, p, refresh, q]);
   const u: UI = {
     d,
     l,
@@ -181,7 +204,14 @@ export default function Portal({
     run,
   };
   const notice = settings.find((s) => s.lang === l)?.notice;
-  const tabs = ["home", "library", "history", "settings"] as const;
+  const tabs = [
+    "home",
+    "library",
+    "research",
+    "about",
+    "history",
+    "settings",
+  ] as const;
   const home = tab === "home";
   return (
     <>
@@ -213,7 +243,8 @@ export default function Portal({
                 (admin
                   ? "/admin"
                   : "?tab=" +
-                    encodeURIComponent(tab === "search" ? "library" : tab))
+                    encodeURIComponent(tab) +
+                    (tab === "search" ? "&q=" + encodeURIComponent(q) : ""))
               }
             >
               <Globe />
@@ -281,6 +312,8 @@ export default function Portal({
           </section>
           <section className="wrap py-10">
             <h2>{d.topics}</h2>
+            <Topics l={l} onSelect={(id) => go("topic-" + id)} />
+            <h2 className="mt-8">{d.library}</h2>
             <div className="tiles">
               {(["article", "qa", "faq", "settings"] as const).map((t, i) => {
                 const Icon = [BrainCircuit, BookOpen, MessagesSquare, Sparkles][
@@ -299,13 +332,28 @@ export default function Portal({
       ) : (
         <main className="workspace stack">
           <div className="flex flex-wrap items-center justify-between gap-3 toolbar">
-            <h2>{Object.hasOwn(d, tab) ? d[tab as keyof typeof d] : d.home}</h2>
+            <h2>
+              {isTopic(tab)
+                ? localized(
+                    topics.find((t) => "topic-" + t.id === tab)!.title,
+                    l,
+                  )
+                : Object.hasOwn(d, tab)
+                  ? d[tab as keyof typeof d]
+                  : d.home}
+            </h2>
             <button className="primary" onClick={() => go("ask")}>
               <Sparkles />
               {d.ask}
             </button>
           </div>
-          {!ready ? (
+          {tab === "about" ? (
+            <About l={l} />
+          ) : tab === "research" ? (
+            <Research l={l} />
+          ) : isTopic(tab) ? (
+            <Topic l={l} id={tab.slice(6)} ask={() => go("ask")} />
+          ) : !ready ? (
             d.busy
           ) : tab === "account" ||
             (!p && ["ask", "settings", "history", "admin"].includes(tab)) ? (
@@ -318,8 +366,27 @@ export default function Portal({
             <Admin u={u} />
           ) : (
             <>
-              {tab === "search" && <strong>{q}</strong>}
-              {!rows.length && <p>{d.empty}</p>}
+              {tab === "search" && (
+                <>
+                  <strong>{q}</strong>
+                  <Topics
+                    l={l}
+                    query={q}
+                    onSelect={(id) => go("topic-" + id)}
+                  />
+                  <ResearchLinks l={l} q={q} />
+                </>
+              )}
+              {["article", "library", "qa", "faq"].includes(tab) && (
+                <>
+                  <Topics l={l} onSelect={(id) => go("topic-" + id)} />
+                  <Research l={l} />
+                </>
+              )}
+              {!rows.length &&
+                !["article", "library", "qa", "faq", "search"].includes(
+                  tab,
+                ) && <p>{d.empty}</p>}
               {rows.map((r) => (
                 <Answer u={u} key={r.id} row={r} />
               ))}
@@ -334,6 +401,7 @@ export default function Portal({
         <strong>{d.name}</strong>
         <p>{d.degree}</p>
         <small>{d.privacy}</small>
+        <button onClick={() => go("about")}>{d.about}</button>
       </footer>
     </>
   );

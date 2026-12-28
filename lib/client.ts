@@ -4,7 +4,9 @@ import fa from "@/messages/fa.json";
 import en from "@/messages/en.json";
 export const messages = { fa, en };
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
-  key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  key =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 export const db = url && key ? createBrowserClient(url, key) : null;
 export async function api(body: object, path = "action") {
   const res = await fetch("/api/" + path, {
