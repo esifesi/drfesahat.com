@@ -118,7 +118,12 @@ export default function Account({ u }: { u: UI }) {
             throw Error("authError");
           }
           if (mode === "login") {
-            location.assign("/" + l + "?tab=ask");
+            const next =
+              sessionStorage.getItem("after-login") === "booking"
+                ? "booking"
+                : "ask";
+            sessionStorage.removeItem("after-login");
+            location.assign("/" + l + "?tab=" + next);
             return;
           }
           P("");

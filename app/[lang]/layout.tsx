@@ -6,7 +6,7 @@ import "@fontsource/vazirmatn/700.css";
 import { notFound } from "next/navigation";
 export const metadata = {
   title: "Dr. Ehsan Fesahat | دکتر احسان فصاحت",
-  icons: { icon: "/icon.svg" },
+  icons: { icon: "/ef.png" },
 };
 export default async function Layout({
   children,

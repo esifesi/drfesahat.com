@@ -1,5 +1,5 @@
 import { createBrowserClient } from "@supabase/ssr";
-import type { Connection, Dict, Lang, Profile, Settings } from "./types";
+import type { Dict, Lang, Profile, Settings } from "./types";
 import fa from "@/messages/fa.json";
 import en from "@/messages/en.json";
 export const messages = { fa, en };
@@ -24,8 +24,7 @@ export type UI = {
   l: Lang;
   d: Dict;
   p: Profile | null;
-  auth: Connection;
-  setAuth: (a: Connection) => void;
+
   settings: Settings[];
   go: (t: string) => void;
   refresh: () => void;

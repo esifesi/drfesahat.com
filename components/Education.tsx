@@ -1,3 +1,4 @@
+import { insights } from "@/lib/insights";
 import type { CSSProperties } from "react";
 import {
   Activity,
@@ -89,10 +90,12 @@ export function Topics({
   l,
   onSelect,
   query = "",
+  limit,
 }: {
   l: Lang;
   onSelect: (id: string) => void;
   query?: string;
+  limit?: number;
 }) {
   const norm = (s: string) =>
     s.toLowerCase().replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/[\s‌]/g, "");
@@ -100,13 +103,20 @@ export function Topics({
     (t) =>
       !query ||
       norm(
-        [...t.title, ...t.description, ...t.symptoms.flat(), t.query].join(" "),
+        [
+          ...t.title,
+          ...t.description,
+          ...t.symptoms.flat(),
+          ...t.coping.flat(),
+          ...insights[t.id].flat(),
+          t.query,
+        ].join(" "),
       ).includes(norm(query)),
   );
   if (!items.length) return null;
   return (
     <div className="topic-grid">
-      {items.map((t) => (
+      {items.slice(0, limit).map((t) => (
         <button
           type="button"
           className="topic-card"
@@ -193,6 +203,12 @@ export function Topic({
           ))}
         </ul>
       </section>
+      <section className="topic-block">
+        <h3>{localized(insights[id][0], l)}</h3>
+        <p>{localized(insights[id][1], l)}</p>
+        <h3>{fa ? "برای امتحان کردن" : "Try this"}</h3>
+        <p>{localized(insights[id][2], l)}</p>
+      </section>
       <section className="topic-help">
         <h3>
           <CircleAlert />
@@ -267,7 +283,7 @@ export function About({ l }: { l: Lang }) {
       <div className="tag">
         {fa ? "پژوهشگر علوم اعصاب" : "Neuroscience researcher"}
       </div>
-      <h2>{fa ? "دکتر احسان فصاحت" : "Dr. Ehsan Fesahat"}</h2>
+      <h2>{fa ? "درباره دکتر احسان فصاحت" : "About Dr. Ehsan Fesahat"}</h2>
       <p>
         {fa
           ? "دکترای پژوهشی علوم اعصاب، علوم روان‌شناختی و روان‌پزشکی و علوم حرکتی از دانشگاه ورونا، ایتالیا. فعالیت پژوهشی من با تمرکز بر علوم شناختی، یادگیری، توجه، تصمیم‌گیری و روش‌های تحلیل رفتار و داده است. هدف این پلتفرم ارائه دانش علمی قابل فهم به فارسی و انگلیسی است."
@@ -288,28 +304,14 @@ export function About({ l }: { l: Lang }) {
           </p>
         </li>
         <li>
-          <strong>
-            {fa
-              ? "۲۰۱۸–۲۰۲۲ • دانشگاه آزاد شیراز"
-              : "2018–2022 · Azad University of Shiraz"}
-          </strong>
-          <p>
-            {fa
-              ? "کارشناسی ارشد میکروبیولوژی صنعتی؛ پژوهش اثر قارچ‌های میکوریزا بر ترکیبات زیست‌فعال گونه‌های مریم‌گلی با همکاری سازمان تحقیقات کشاورزی فارس."
-              : "MSc in Industrial Microbiology; research on mycorrhizal effects on bioactive compounds in Salvia species, in collaboration with the Fars agricultural research organization."}
-          </p>
+          {fa
+            ? "کارشناسی ارشد میکروبیولوژی صنعتی"
+            : "MSc in Industrial Microbiology"}
         </li>
         <li>
-          <strong>
-            {fa
-              ? "۲۰۱۳–۲۰۱۷ • دانشگاه آزاد زرقان"
-              : "2013–2017 · Azad University of Zarghan"}
-          </strong>
-          <p>
-            {fa
-              ? "کارشناسی ژنتیک و زیست‌شناسی سلولی و مولکولی."
-              : "BSc in Genetics, Molecular and Cellular Biology."}
-          </p>
+          {fa
+            ? "کارشناسی زیست‌شناسی سلولی و مولکولی، ژنتیک"
+            : "BSc in Cell and Molecular Biology, Genetics"}
         </li>
       </ul>
       <h3>{fa ? "آموزش تخصصی و تجربه" : "Training and experience"}</h3>
@@ -324,6 +326,14 @@ export function About({ l }: { l: Lang }) {
           ? "فارسی (زبان مادری)، انگلیسی (C1)، ایتالیایی (B2)، مطابق رزومه."
           : "Persian (native), English (C1), Italian (B2), as stated in the CV."}
       </p>
+      <a
+        className="btn primary"
+        target="_blank"
+        rel="noopener noreferrer"
+        href="https://www.linkedin.com/in/ehsan-fesahat-377566156"
+      >
+        LinkedIn <ExternalLink />
+      </a>
       <a
         className="btn"
         href="https://www.instagram.com/doctor_ehsan_fesahat/"

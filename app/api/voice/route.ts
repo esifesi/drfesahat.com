@@ -2,7 +2,7 @@ import { z } from "zod";
 import { parseBuffer } from "music-metadata";
 import { route, lang, id, fail, checked, ok } from "@/lib/server";
 import { seconds, bytes } from "@/lib/types";
-import { connection, generate } from "@/lib/ai";
+
 export const maxDuration = 90;
 const formats = {
   mp3: "audio/mpeg",
@@ -23,7 +23,6 @@ const schema = z.discriminatedUnion("op", [
     ext,
     lang,
     question: z.string().trim().max(8000),
-    auth: connection.optional(),
   }),
   z.object({ op: z.literal("play"), id }),
 ]);
@@ -74,12 +73,8 @@ export const POST = route(schema, "voice", 100, async (x, c) => {
       f.duration > seconds + 0.25
     )
       fail("audioError", 400);
-    const transcript = x.auth
-      ? await generate(x.auth, "", x.lang, false, blob)
-      : "";
     const question =
-      [x.question, transcript].filter(Boolean).join("\n") ||
-      (x.lang === "fa" ? "پرسش صوتی" : "Voice question");
+      x.question || (x.lang === "fa" ? "پرسش صوتی" : "Voice question");
     ok(
       await storage.upload(destination, blob, { contentType: formats[x.ext] }),
     );

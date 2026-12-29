@@ -6,30 +6,29 @@ import {
   MessagesSquare,
   BookOpen,
   BrainCircuit,
-  Sparkles,
+  Menu,
+  X,
+  CalendarDays,
+  ArrowLeft,
+  ArrowRight,
+  MessageCircle,
+  UserRound,
+  Library,
+  GraduationCap,
+  House,
   CircleUserRound,
   History,
 } from "lucide-react";
-import { db, messages, UI } from "@/lib/client";
-import {
-  Lang,
-  Entry,
-  Profile,
-  Connection,
-  models,
-  Settings as Config,
-} from "@/lib/types";
+import { clearKeys, db, messages, UI } from "@/lib/client";
+import { Lang, Entry, Profile, Settings as Config } from "@/lib/types";
 import Account from "./Account";
 import Answer from "./Answer";
-import Assistant, { Settings } from "./Assistant";
+import Assistant from "./Assistant";
 import Admin from "./Admin";
 import { About, Topics, Topic, Research, ResearchLinks } from "./Education";
 import { topics, localized } from "@/lib/education";
-const initial: Connection = {
-  key: "",
-  provider: "openai",
-  model: models.openai[0],
-};
+import BookingPage from "./Booking";
+import Waves from "./Waves";
 export default function Portal({
   l,
   admin = false,
@@ -41,7 +40,6 @@ export default function Portal({
   const isTopic = (v: string) => topics.some((t) => "topic-" + t.id === v);
   const [tab, T] = useState(admin ? "admin" : "home"),
     [p, P] = useState<Profile | null>(null),
-    [auth, A] = useState(initial),
     [settings, C] = useState<Config[]>([]),
     [busy, B] = useState(false),
     [msg, N] = useState(""),
@@ -77,7 +75,7 @@ export default function Portal({
         [
           "account",
           "history",
-          "settings",
+          "booking",
           "ask",
           "library",
           "qa",
@@ -122,25 +120,23 @@ export default function Portal({
         const profile = profileResult.data as Profile;
         P(profile);
         if (!profile.consent_at) T("account");
-        const k = "key:" + user.id;
-        const value = sessionStorage.getItem(k) || localStorage.getItem(k);
-        if (value) A(JSON.parse(value));
+        clearKeys(user.id);
       } else {
         P(null);
-        A(initial);
       }
     }
     init()
       .catch(() => N(d.failed))
       .finally(() => Y(true));
   }, [refresh]);
+  const drawer = useRef<HTMLDialogElement>(null);
   function go(t: string) {
+    drawer.current?.close();
     if (admin) {
       location.assign("/" + l + "?tab=" + t);
       return;
     }
-    if (!p?.consent_at && ["ask", "settings", "history"].includes(t))
-      t = "account";
+    if (!p?.consent_at && ["ask", "history"].includes(t)) t = "account";
     T(t);
     M(25);
     R([]);
@@ -195,8 +191,7 @@ export default function Portal({
     d,
     l,
     p,
-    auth,
-    setAuth: A,
+
     settings,
     go,
     refresh: () => V((v) => v + 1),
@@ -208,38 +203,52 @@ export default function Portal({
     "home",
     "library",
     "research",
-    "about",
+    "booking",
+    "ask",
     "history",
-    "settings",
+    "about",
+    "account",
   ] as const;
-  const home = tab === "home";
+  const icons = [
+    House,
+    Library,
+    GraduationCap,
+    CalendarDays,
+    MessageCircle,
+    History,
+    UserRound,
+    CircleUserRound,
+  ];
+  const home = tab === "home",
+    fa = l === "fa",
+    Arrow = fa ? ArrowLeft : ArrowRight;
+  const logo = (
+    <a className="brand" href={"/" + l}>
+      <img width="66" height="66" src="/ef.png" alt="" />
+      {d.name}
+    </a>
+  );
   return (
     <>
       <header>
         <div className="wrap bar">
-          <a className="brand" href={"/" + l}>
-            <img width="42" height="42" src="/icon.svg" alt="" />
-            {d.name}
-          </a>
-          <nav>
-            {tabs.map((t) => (
-              <button
-                key={t}
-                className={tab === t ? "active" : ""}
-                onClick={() => go(t)}
-              >
-                {d[t]}
-              </button>
-            ))}
-            {p && p.role !== "user" && (
-              <a href={"/" + l + "/admin"}>{d.admin}</a>
-            )}
-          </nav>
-          <div className="flex gap-3 items-center">
+          <div className="brand-group">
+            <button
+              className="menu-toggle"
+              onClick={() => drawer.current?.showModal()}
+              aria-label={d.menu}
+              aria-haspopup="dialog"
+            >
+              <Menu />
+            </button>
+            {logo}
+          </div>
+          <div className="actions">
             <a
+              className="language"
               href={
                 "/" +
-                (l === "fa" ? "en" : "fa") +
+                (fa ? "en" : "fa") +
                 (admin
                   ? "/admin"
                   : "?tab=" +
@@ -248,20 +257,65 @@ export default function Portal({
               }
             >
               <Globe />
-              {l === "fa" ? "English" : "فارسی"}
+              {fa ? "English" : "فارسی"}
             </a>
             <button
-              className="primary"
+              className="account-link"
               onClick={() => go("account")}
-              aria-label={d.account}
+              aria-label={p ? d.account : d.login}
             >
               <CircleUserRound />
               <span>{p ? d.account : d.login}</span>
             </button>
+            <button
+              className="primary booking-link"
+              onClick={() => go("booking")}
+            >
+              <CalendarDays />
+              {d.booking}
+            </button>
           </div>
         </div>
+        <dialog
+          ref={drawer}
+          className="drawer"
+          aria-label={d.menu}
+          onClick={(e) => {
+            if (e.target === drawer.current) drawer.current.close();
+          }}
+        >
+          <div className="drawer-body">
+            <div className="session-head">
+              {logo}
+              <button
+                aria-label={d.close}
+                onClick={() => drawer.current?.close()}
+              >
+                <X />
+              </button>
+            </div>
+            <nav>
+              {tabs.map((t, i) => {
+                const Icon = icons[i];
+                return (
+                  <button
+                    key={t}
+                    aria-current={tab === t ? "page" : undefined}
+                    onClick={() => go(t)}
+                  >
+                    <Icon />
+                    {d[t]}
+                  </button>
+                );
+              })}
+              {p && p.role !== "user" && (
+                <a href={"/" + l + "/admin"}>{d.admin}</a>
+              )}
+            </nav>
+          </div>
+        </dialog>
       </header>
-      {!db && <p className="text-center p-2 text-sm">{d.missing}</p>}
+      {!db && !home && <p className="text-center p-2 text-sm">{d.missing}</p>}
       {notice && <p className="text-center p-2">{notice}</p>}
       {(busy || msg) && (
         <div className="toast" role="status" onClick={() => N("")}>
@@ -271,6 +325,7 @@ export default function Portal({
       {home ? (
         <main>
           <section className="hero">
+            <Waves />
             <div className="wrap gridhero">
               <div>
                 <div className="tag">{d.tag}</div>
@@ -296,29 +351,56 @@ export default function Portal({
                   />
                   <button className="primary">{d.search}</button>
                 </form>
-                <div className="flex gap-2 flex-wrap">
+                <div className="hero-links">
                   <button onClick={() => go("ask")}>
-                    <Sparkles />
+                    <MessageCircle />
                     {d.ask}
                   </button>
-                  <button onClick={() => go("history")}>
-                    <History />
-                    {d.history}
+                  <button onClick={() => go("research")}>
+                    <GraduationCap />
+                    {d.research}
+                  </button>
+                  <button className="mobile-book" onClick={() => go("booking")}>
+                    <CalendarDays />
+                    {d.booking}
                   </button>
                 </div>
               </div>
-              <img className="brain" src="/brain.png" alt="" />
             </div>
           </section>
-          <section className="wrap py-10">
-            <h2>{d.topics}</h2>
-            <Topics l={l} onSelect={(id) => go("topic-" + id)} />
-            <h2 className="mt-8">{d.library}</h2>
+          <section className="wrap featured">
+            <div className="session-head">
+              <h2>{d.topics}</h2>
+              <button className="see-all" onClick={() => go("library")}>
+                {d.moreTopics}
+                <Arrow />
+              </button>
+            </div>
+            <Topics l={l} limit={8} onSelect={(id) => go("topic-" + id)} />
+            <div className="booking-strip">
+              <div>
+                <h2>
+                  {fa ? "گفت‌وگو با دکتر فصاحت" : "Meet with Dr. Fesahat"}
+                </h2>
+                <p>
+                  {fa
+                    ? "برای مشاورهٔ آموزشی، راهنمایی انتخاب درمانگر یا همکاری پژوهشی زمان پیشنهاد دهید."
+                    : "Suggest a time for educational guidance, therapist referrals or research collaboration."}
+                </p>
+              </div>
+              <button className="primary" onClick={() => go("booking")}>
+                <CalendarDays />
+                {d.booking}
+              </button>
+            </div>
             <div className="tiles">
-              {(["article", "qa", "faq", "settings"] as const).map((t, i) => {
-                const Icon = [BrainCircuit, BookOpen, MessagesSquare, Sparkles][
-                  i
-                ];
+              {(["article", "qa", "faq", "research"] as const).map((t, i) => {
+                const Icon = [
+                  BrainCircuit,
+                  BookOpen,
+                  MessagesSquare,
+                  GraduationCap,
+                ][i];
                 return (
                   <button key={t} className="tile" onClick={() => go(t)}>
                     <Icon />
@@ -342,10 +424,12 @@ export default function Portal({
                   ? d[tab as keyof typeof d]
                   : d.home}
             </h2>
-            <button className="primary" onClick={() => go("ask")}>
-              <Sparkles />
-              {d.ask}
-            </button>
+            {tab !== "ask" && (
+              <button className="primary" onClick={() => go("ask")}>
+                <MessageCircle />
+                {d.ask}
+              </button>
+            )}
           </div>
           {tab === "about" ? (
             <About l={l} />
@@ -356,10 +440,10 @@ export default function Portal({
           ) : !ready ? (
             d.busy
           ) : tab === "account" ||
-            (!p && ["ask", "settings", "history", "admin"].includes(tab)) ? (
+            (!p && ["ask", "history", "admin"].includes(tab)) ? (
             <Account u={u} />
-          ) : tab === "settings" ? (
-            <Settings u={u} />
+          ) : tab === "booking" ? (
+            <BookingPage u={u} />
           ) : tab === "ask" ? (
             <Assistant u={u} />
           ) : admin && p ? (
@@ -399,8 +483,7 @@ export default function Portal({
       )}
       <footer className="wrap">
         <strong>{d.name}</strong>
-        <p>{d.degree}</p>
-        <small>{d.privacy}</small>
+        <small>{d.credit}</small>
         <button onClick={() => go("about")}>{d.about}</button>
       </footer>
     </>

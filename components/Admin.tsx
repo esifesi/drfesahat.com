@@ -1,3 +1,4 @@
+import { Sessions } from "./Booking";
 import { useEffect, useState } from "react";
 import { UI, api, db } from "@/lib/client";
 import { permissions, Entry, Profile, Settings } from "@/lib/types";
@@ -69,7 +70,7 @@ export default function Admin({ u }: { u: UI }) {
     root = p?.role === "super_admin";
   const can = (v: string) => root || p?.permissions.includes(v);
   const tabs = (
-    ["inbox", "knowledge", "users", "legal", "audit"] as const
+    ["inbox", "appointments", "knowledge", "users", "legal", "audit"] as const
   ).filter((t) => can(t));
   const [tab, B] = useState(tabs[0]),
     [rows, R] = useState<Entry[]>([]),
@@ -196,6 +197,7 @@ export default function Admin({ u }: { u: UI }) {
         ))}
       </div>
       {!tabs.length && d.denied}
+      {tab === "appointments" && root && <Sessions u={u} admin />}
       {tab === "users" && (
         <>
           <div className="panel stack">
