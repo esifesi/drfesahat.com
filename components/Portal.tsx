@@ -327,6 +327,21 @@ export default function Portal({
           <section className="hero">
             <Waves />
             <div className="wrap gridhero">
+              <a href={`/${l}?tab=about`} className="profile-portrait">
+                <img
+                  src="/ehsan-fesahat-teal.webp"
+                  width={1122}
+                  height={1402}
+                  fetchPriority="high"
+                  alt=""
+                />
+                <span>
+                  <strong>{d.name}</strong>
+                  <span>
+                    {d.about} <Arrow size={17} />
+                  </span>
+                </span>
+              </a>
               <div>
                 <div className="tag">{d.tag}</div>
                 <h1>
