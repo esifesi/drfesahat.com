@@ -36,7 +36,6 @@ export default function Portal({
   l: Lang;
   admin?: boolean;
 }) {
-  const d = messages[l];
   const isTopic = (v: string) => topics.some((t) => "topic-" + t.id === v);
   const [tab, T] = useState(admin ? "admin" : "home"),
     [p, P] = useState<Profile | null>(null),
@@ -48,7 +47,15 @@ export default function Portal({
     [refresh, V] = useState(0),
     [limit, M] = useState(25),
     [ready, Y] = useState(false);
+  const revisions = settings.find((s) => s.lang === l)?.site_config?.revisions;
+  const copy = settings.find((s) => s.lang === l)?.site_config?.home;
+  const d = { ...messages[l], ...copy };
   const lock = useRef(false);
+  useEffect(() => {
+    if (!msg) return;
+    const timeout = setTimeout(() => N(""), 6500);
+    return () => clearTimeout(timeout);
+  }, [msg]);
   async function run(f: () => Promise<unknown>) {
     if (lock.current) return;
     lock.current = true;
@@ -60,7 +67,7 @@ export default function Portal({
     } catch (e) {
       N(
         e instanceof Error && Object.hasOwn(d, e.message)
-          ? d[e.message as keyof typeof d]
+          ? d[e.message as keyof typeof d] || d.failed
           : d.failed,
       );
     } finally {
@@ -120,6 +127,15 @@ export default function Portal({
         const profile = profileResult.data as Profile;
         P(profile);
         if (!profile.consent_at) T("account");
+        else if (
+          !admin &&
+          params.get("tab") === "account" &&
+          sessionStorage.getItem("after-login") === "booking"
+        ) {
+          sessionStorage.removeItem("after-login");
+          history.replaceState(null, "", "/" + l + "?tab=booking");
+          T("booking");
+        }
         clearKeys(user.id);
       } else {
         P(null);
@@ -391,7 +407,12 @@ export default function Portal({
                 <Arrow />
               </button>
             </div>
-            <Topics l={l} limit={8} onSelect={(id) => go("topic-" + id)} />
+            <Topics
+              revisions={revisions}
+              l={l}
+              limit={8}
+              onSelect={(id) => go("topic-" + id)}
+            />
             <div className="booking-strip">
               <div>
                 <h2>
@@ -427,11 +448,14 @@ export default function Portal({
           </section>
         </main>
       ) : (
-        <main className="workspace stack">
+        <main
+          className={admin ? "workspace stack desk-page" : "workspace stack"}
+        >
           <div className="flex flex-wrap items-center justify-between gap-3 toolbar">
             <h2>
               {isTopic(tab)
-                ? localized(
+                ? revisions?.[tab.slice(6)]?.title ||
+                  localized(
                     topics.find((t) => "topic-" + t.id === tab)!.title,
                     l,
                   )
@@ -439,7 +463,7 @@ export default function Portal({
                   ? d[tab as keyof typeof d]
                   : d.home}
             </h2>
-            {tab !== "ask" && (
+            {!admin && tab !== "ask" && (
               <button className="primary" onClick={() => go("ask")}>
                 <MessageCircle />
                 {d.ask}
@@ -447,11 +471,16 @@ export default function Portal({
             )}
           </div>
           {tab === "about" ? (
-            <About l={l} />
+            <About l={l} bio={copy?.bio} />
           ) : tab === "research" ? (
             <Research l={l} />
           ) : isTopic(tab) ? (
-            <Topic l={l} id={tab.slice(6)} ask={() => go("ask")} />
+            <Topic
+              revisions={revisions}
+              l={l}
+              id={tab.slice(6)}
+              ask={() => go("ask")}
+            />
           ) : !ready ? (
             d.busy
           ) : tab === "account" ||
@@ -462,13 +491,17 @@ export default function Portal({
           ) : tab === "ask" ? (
             <Assistant u={u} />
           ) : admin && p ? (
-            <Admin u={u} />
+            <Admin
+              key={p.id + ":" + p.role + ":" + p.permissions.join()}
+              u={u}
+            />
           ) : (
             <>
               {tab === "search" && (
                 <>
                   <strong>{q}</strong>
                   <Topics
+                    revisions={revisions}
                     l={l}
                     query={q}
                     onSelect={(id) => go("topic-" + id)}
@@ -478,7 +511,11 @@ export default function Portal({
               )}
               {["article", "library", "qa", "faq"].includes(tab) && (
                 <>
-                  <Topics l={l} onSelect={(id) => go("topic-" + id)} />
+                  <Topics
+                    revisions={revisions}
+                    l={l}
+                    onSelect={(id) => go("topic-" + id)}
+                  />
                   <Research l={l} />
                 </>
               )}

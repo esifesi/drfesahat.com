@@ -2,7 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
-import { daysByMonth, localSlots } from "../lib/calendar.ts";
+import {
+  daysByMonth,
+  localSlots,
+  allowedSlot,
+  standard,
+} from "../lib/calendar.ts";
 import { insights } from "../lib/insights.ts";
 import { topics } from "../lib/education.ts";
 test("Every topic has searchable bilingual guidance", () => {
@@ -12,35 +17,50 @@ test("Every topic has searchable bilingual guidance", () => {
         insights[id].every((p) => p.length === 2 && p.every(Boolean)),
     );
 });
-test("Persian and Gregorian calendars map the same 90 local days and UTC slots across year changes", () => {
-  for (const zone of [
-    "Asia/Tehran",
-    "Europe/Rome",
-    "America/New_York",
-    "Asia/Kathmandu",
-  ]) {
-    process.env.TZ = zone;
-    const start = new Date(2026, 2, 1, 14);
-    const fa = daysByMonth(true, start),
-      en = daysByMonth(false, start);
-    assert.match(fa[0][0], /اسفند/);
-    assert.match(fa[1][0], /فروردین/);
-    assert.match(en[0][0], /March/);
-    const days = fa.flatMap((x) => x[1]);
-    assert.equal(days.length, 90);
-    assert.deepEqual(
-      days,
-      en.flatMap((x) => x[1]),
-    );
-    for (const day of days) {
-      const slots = localSlots(day);
-      assert.equal(slots.length, 13);
-      for (const d of slots) {
-        assert.equal(d.getUTCMinutes(), 0);
-        assert.equal(d.getDate(), day.getDate());
+test("Tehran and Berlin dates ignore device time and use timezone rules", () => {
+  const original = process.env.TZ;
+  try {
+    for (const tz of [
+      "Asia/Tokyo",
+      "America/New_York",
+      "Europe/Rome",
+      "Pacific/Honolulu",
+    ]) {
+      process.env.TZ = tz;
+      const now = new Date("2026-03-19T21:15:00Z");
+      const fa = daysByMonth(true, now),
+        en = daysByMonth(false, now);
+      assert.match(fa[0][0], /فروردین/);
+      assert.match(en[0][0], /March/);
+      assert.equal(fa[0][1][0].getUTCDate(), 21);
+      assert.equal(en[0][1][0].getUTCDate(), 20);
+      for (const flag of [true, false]) {
+        const days = (flag ? fa : en).flatMap((x) => x[1]);
+        assert.equal(days.length, 90);
+        for (const day of days) {
+          const slots = localSlots(day, flag);
+          assert.equal(slots.length, 13);
+          assert.equal(
+            slots[0].getUTCHours(),
+            flag ? 5 : day.toISOString().slice(0, 10) < "2026-03-29" ? 7 : 6,
+          );
+          assert.equal(slots[0].getUTCMinutes(), 0);
+        }
       }
     }
+  } finally {
+    if (original === undefined) delete process.env.TZ;
+    else process.env.TZ = original;
   }
+});
+test("Server enforces local opening hours, days, pause and fall DST", () => {
+  const now = new Date("2026-10-23T12:00Z");
+  const date = new Date("2026-10-25T07:00Z");
+  assert.ok(allowedSlot(date, false, standard, now));
+  for (const overrides of [{ paused: true }, { days: [1, 2] }, { start: 9 }])
+    assert.ok(!allowedSlot(date, false, { ...standard, ...overrides }, now));
+  assert.ok(!allowedSlot(new Date("2026-10-25T07:30Z"), false, standard, now));
+  assert.ok(!allowedSlot(now, false, standard, now));
 });
 test("Private appointments, competing requests, cancellations, deletion and access controls", async () => {
   const db = new PGlite();
@@ -58,8 +78,16 @@ test("Private appointments, competing requests, cancellations, deletion and acce
  create function auth.uid() returns uuid language sql as $$select nullif(current_setting('app.uid',true),'')::uuid$$;
  grant usage on schema auth to authenticated,anon;
  create table storage.buckets(id text,name text,public boolean,file_size_limit int,allowed_mime_types text[]);`);
-    for (const f of ["schema", "appointments-v4"])
+    for (const f of ["schema", "appointments-v4", "admin-v5", "admin-v5"])
       await db.exec(readFileSync("supabase/" + f + ".sql", "utf8"));
+    assert.equal(
+      (
+        await db.query(
+          "select lang from settings where site_config is not null",
+        )
+      ).rows.length,
+      2,
+    );
     for (let i = 1; i <= 4; i++)
       await db.query("insert into auth.users values($1,$2,'{}')", [
         uid(i),

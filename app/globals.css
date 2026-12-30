@@ -1237,3 +1237,223 @@ footer small {
     padding: 0;
   }
 }
+
+/* Account and administration */
+.auth-box {
+  max-width: 470px;
+  margin: 0 auto;
+  width: 100%;
+  padding: clamp(20px, 4vw, 36px);
+  box-shadow: 0 12px 44px #0828460b;
+  gap: 12px;
+}
+.auth-box img,
+.auth-box small,
+.auth-box h2 {
+  align-self: center;
+}
+.auth-box small {
+  color: #496478;
+}
+.mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 5px;
+  border-radius: 14px;
+  background: #eef5f7;
+}
+.mode-tabs button,
+.auth-box button.subtle {
+  background: transparent;
+  padding: 7px;
+}
+.mode-tabs [aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 2px 6px #00223414;
+  color: var(--ink);
+}
+.auth-box .google-login {
+  background: white;
+  border: 1px solid #bacbd8;
+  color: #182a38;
+  direction: ltr;
+}
+.auth-box .google-login:hover {
+  background: #f5fafb;
+}
+.auth-box .subtle:hover {
+  text-decoration: underline;
+}
+.desk-page {
+  width: min(1200px, 94%);
+  margin: 24px auto;
+}
+.desk {
+  display: grid;
+  grid-template-columns: 245px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.desk aside {
+  position: sticky;
+  top: 15px;
+  display: grid;
+  gap: 5px;
+  padding: 14px;
+  border: 1px solid #dfe9ed;
+  background: white;
+  border-radius: 20px;
+  min-width: 0;
+}
+.desk aside div {
+  padding: 10px 12px 18px;
+  display: grid;
+  gap: 5px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+.desk aside button {
+  justify-content: flex-start;
+  background: white;
+  color: #365168;
+  font-size: 0.95rem;
+  gap: 12px;
+}
+.desk aside button:hover {
+  background: #f1f8f8;
+}
+.desk aside button[aria-pressed="true"] {
+  color: #056761;
+  background: #ddf6f0;
+}
+.desk-main {
+  min-width: 0;
+  background: #f5f9fb;
+  border: 1px solid #e1ebef;
+  border-radius: 20px;
+  padding: 22px;
+}
+.desk-main .panel {
+  border-radius: 16px;
+  padding: 18px;
+}
+.desk-main h2 {
+  font-size: 1.28rem;
+}
+.desk-main textarea[rows] {
+  min-height: 60px;
+}
+.desk-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-radius: 17px;
+  background: linear-gradient(112deg, #0d2544, #0b716f);
+  color: #fff;
+  padding: 22px;
+}
+.desk-banner strong {
+  font-size: 1.25rem;
+}
+.desk-banner span {
+  font-size: 0.92rem;
+  color: #dbf8f4;
+}
+.desk-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 13px;
+}
+.desk-cards button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  text-align: start;
+  padding: 17px;
+  gap: 8px;
+  border: 1px solid #e0eaef;
+  border-radius: 17px;
+  background: white;
+}
+.desk-cards button:hover {
+  border-color: var(--accent);
+  box-shadow: 0 4px 16px #11395110;
+}
+.desk-cards strong {
+  font-size: 1.65rem;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.desk-cards span {
+  grid-column: 1/-1;
+  color: #3f596e;
+  font-size: 0.91rem;
+}
+.desk-cards svg {
+  color: #077a77;
+}
+.desk-cards button:nth-child(3n + 2) svg {
+  color: #9e5400;
+}
+.desk-cards button:nth-child(3n) svg {
+  color: #6245ba;
+}
+.desk-filters {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.desk-filters input:not([type="checkbox"]),
+.desk-filters select,
+.desk-filters label {
+  flex: 1 1 155px;
+  min-width: 0;
+  margin: 0;
+}
+.desk-filters button {
+  flex: 1 0 auto;
+}
+.desk-main button[hidden] {
+  display: none;
+}
+.week button:disabled {
+  opacity: 0.34;
+}
+@media (max-width: 850px) {
+  .desk {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+  }
+  .desk aside {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    padding: 9px;
+  }
+  .desk aside div {
+    display: none;
+  }
+  .desk aside button {
+    padding: 8px;
+    gap: 5px;
+    font-size: 0.85rem;
+    flex: 1 0 auto;
+    justify-content: center;
+  }
+  .desk-main {
+    padding: 12px;
+  }
+  .desk-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .desk-cards button {
+    padding: 11px;
+  }
+  .desk-main .panel {
+    padding: 12px;
+  }
+}

@@ -15,6 +15,8 @@ import { api, type UI } from "@/lib/client";
 import {
   daysByMonth,
   localSlots,
+  zoneFor,
+  standard,
   localeFor,
   kinds,
   type Booking,
@@ -44,7 +46,7 @@ const text = {
     none: "هنوز نوبتی ثبت نشده است.",
     empty: "درخواست یا جلسهٔ پیش‌رو ندارید.",
     day: "روز پیشنهادی (شمسی)",
-    time: "زمان شروع به وقت شما",
+    time: "زمان شروع به وقت تهران",
     cancel: "لغو درخواست یا نوبت",
     confirm: "تأیید و ارسال لینک",
     decline: "رد درخواست",
@@ -92,7 +94,7 @@ const text = {
     none: "No appointments yet.",
     empty: "No upcoming meetings or requests.",
     day: "Preferred day (Gregorian)",
-    time: "Start time in your time zone",
+    time: "Start time in Berlin",
     cancel: "Cancel request or meeting",
     confirm: "Confirm and share link",
     decline: "Decline request",
@@ -122,13 +124,17 @@ export function Sessions({
   u,
   admin = false,
   revision = 0,
+  initial = "upcoming",
 }: {
   u: UI;
   admin?: boolean;
   revision?: number;
+  initial?: string;
 }) {
   const { l, d } = u,
     t = text[l];
+  const [scope, scopeSet] = useState(initial),
+    [service, serviceSet] = useState("all");
   const [items, set] = useState<Booking[]>([]),
     [next, more] = useState(false),
     [page, P] = useState(0),
@@ -137,7 +143,7 @@ export function Sessions({
   useEffect(() => {
     let active = true;
     S(t.load);
-    api({ op: "list", admin, page }, "booking")
+    api({ op: "list", admin, page, scope, service }, "booking")
       .then((r) => {
         if (active) {
           set(r.items);
@@ -151,7 +157,7 @@ export function Sessions({
     return () => {
       active = false;
     };
-  }, [page, count, revision, admin, l]);
+  }, [page, count, revision, admin, l, scope, service]);
   const edit = (b: Booking, op: string, meeting?: string) => {
     if (op !== "confirm" && !window.confirm(t.sure)) return;
     u.run(async () => {
@@ -175,10 +181,60 @@ export function Sessions({
           <RefreshCw />
         </button>
       </div>
+      {admin && (
+        <div className="desk-filters">
+          <select
+            aria-label={t.manage}
+            value={scope}
+            onChange={(e) => {
+              scopeSet(e.target.value);
+              P(0);
+            }}
+          >
+            <option value="upcoming">
+              {l === "fa" ? "نوبت‌های پیش رو" : "Upcoming"}
+            </option>
+            {(["requested", "confirmed", "cancelled", "declined"] as const).map(
+              (x) => (
+                <option key={x} value={x}>
+                  {t[x]}
+                </option>
+              ),
+            )}
+            <option value="past">{l === "fa" ? "زمان گذشته" : "Past"}</option>
+            <option value="all">
+              {l === "fa" ? "همه نوبت‌ها" : "All appointments"}
+            </option>
+          </select>
+          <select
+            aria-label={t.choose}
+            value={service}
+            onChange={(e) => {
+              serviceSet(e.target.value);
+              P(0);
+            }}
+          >
+            <option value="all">
+              {l === "fa" ? "همه خدمات" : "All services"}
+            </option>
+            {kinds.map((k) => (
+              <option key={k} value={k}>
+                {t[k]}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       {status ? (
         <p role="status">{status}</p>
       ) : items.length === 0 ? (
-        <p>{admin ? t.empty : t.none}</p>
+        <p>
+          {admin
+            ? l === "fa"
+              ? "موردی پیدا نشد."
+              : "No matching appointments."
+            : t.none}
+        </p>
       ) : (
         items.map((b) => {
           const date = new Date(b.starts_at),
@@ -191,10 +247,11 @@ export function Sessions({
               </div>
               <div>
                 {date.toLocaleString(localeFor(l === "fa"), {
+                  timeZone: zoneFor(l === "fa"),
                   dateStyle: "full",
                   timeStyle: "short",
                 })}{" "}
-                · <bdi>{Intl.DateTimeFormat().resolvedOptions().timeZone}</bdi>
+                · <bdi>{zoneFor(l === "fa")}</bdi>
               </div>
               <div>
                 <bdi>{b.display_name}</bdi> ·{" "}
@@ -214,46 +271,54 @@ export function Sessions({
                     {t.join}
                   </a>
                 )}
-              {admin && b.state === "requested" && future && (
-                <form
-                  className="stack"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    edit(
-                      b,
-                      "confirm",
-                      String(
-                        new FormData(e.currentTarget).get("meeting"),
-                      ).trim(),
-                    );
-                  }}
-                >
-                  <label>
-                    {t.link}
-                    <input
-                      type="url"
-                      required
-                      name="meeting"
-                      dir="ltr"
-                      maxLength={500}
-                      placeholder="https://meet.google.com/…"
-                    />
-                  </label>
-                  <div className="session-head">
-                    <button disabled={u.busy} className="primary">
-                      {t.confirm}
-                    </button>
-                    <button
-                      type="button"
-                      className="danger"
-                      disabled={u.busy}
-                      onClick={() => edit(b, "decline")}
-                    >
-                      {t.decline}
-                    </button>
-                  </div>
-                </form>
-              )}
+              {admin &&
+                (b.state === "requested" || b.state === "confirmed") &&
+                future && (
+                  <form
+                    className="stack"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      edit(
+                        b,
+                        b.state === "confirmed" ? "relink" : "confirm",
+                        String(
+                          new FormData(e.currentTarget).get("meeting"),
+                        ).trim(),
+                      );
+                    }}
+                  >
+                    <label>
+                      {t.link}
+                      <input
+                        type="url"
+                        required
+                        name="meeting"
+                        defaultValue={b.meeting || ""}
+                        dir="ltr"
+                        maxLength={500}
+                        placeholder="https://meet.google.com/…"
+                      />
+                    </label>
+                    <div className="session-head">
+                      <button disabled={u.busy} className="primary">
+                        {b.state === "confirmed"
+                          ? l === "fa"
+                            ? "تغییر لینک جلسه"
+                            : "Update meeting link"
+                          : t.confirm}
+                      </button>
+                      <button
+                        type="button"
+                        className="danger"
+                        hidden={b.state !== "requested"}
+                        disabled={u.busy}
+                        onClick={() => edit(b, "decline")}
+                      >
+                        {t.decline}
+                      </button>
+                    </div>
+                  </form>
+                )}
               {future &&
                 (b.state === "confirmed" ||
                   (!admin && b.state === "requested")) && (
@@ -299,8 +364,10 @@ export default function BookingPage({ u }: { u: UI }) {
   const weeks = fa
     ? ["ش", "ی", "د", "س", "چ", "پ", "ج"]
     : ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
-  const slots = date ? localSlots(date) : [];
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const schedule =
+    u.settings.find((x) => x.lang === l)?.site_config?.schedule ?? standard;
+  const slots = date ? localSlots(date, fa, schedule) : [];
+  const zone = zoneFor(l === "fa");
   const change = (x: number) => {
     I(x);
     D(0);
@@ -334,6 +401,7 @@ export default function BookingPage({ u }: { u: UI }) {
                   op: "request",
                   display_name: data.get("display_name"),
                   starts_at: hour,
+                  calendar: l,
                   service: kind,
                   lang,
                   consent: data.get("consent") === "on",
@@ -394,6 +462,13 @@ export default function BookingPage({ u }: { u: UI }) {
                   {next}
                 </button>
               </div>
+              {schedule.paused && (
+                <p role="status">
+                  {fa
+                    ? "پذیرش نوبت جدید فعلاً متوقف است."
+                    : "New requests are paused."}
+                </p>
+              )}
               <div className="week">
                 {weeks.map((w) => (
                   <small key={w}>{w}</small>
@@ -402,15 +477,20 @@ export default function BookingPage({ u }: { u: UI }) {
                   <button
                     type="button"
                     key={day.getTime()}
+                    disabled={
+                      schedule.paused ||
+                      !schedule.days.includes(day.getUTCDay())
+                    }
                     style={
                       i === 0
                         ? {
                             gridColumnStart:
-                              1 + ((day.getDay() + (fa ? 1 : 6)) % 7),
+                              1 + ((day.getUTCDay() + (fa ? 1 : 6)) % 7),
                           }
                         : undefined
                     }
                     aria-label={day.toLocaleDateString(locale, {
+                      timeZone: zone,
                       dateStyle: "full",
                     })}
                     aria-pressed={selected === day.getTime()}
@@ -419,7 +499,10 @@ export default function BookingPage({ u }: { u: UI }) {
                       H("");
                     }}
                   >
-                    {day.toLocaleDateString(locale, { day: "numeric" })}
+                    {day.toLocaleDateString(locale, {
+                      timeZone: zone,
+                      day: "numeric",
+                    })}
                   </button>
                 ))}
               </div>
@@ -440,6 +523,7 @@ export default function BookingPage({ u }: { u: UI }) {
                       onClick={() => H(s.toISOString())}
                     >
                       {s.toLocaleTimeString(locale, {
+                        timeZone: zone,
                         hour: "2-digit",
                         minute: "2-digit",
                         hourCycle: "h23",
@@ -453,6 +537,7 @@ export default function BookingPage({ u }: { u: UI }) {
           {hour && (
             <strong>
               {new Date(hour).toLocaleString(locale, {
+                timeZone: zone,
                 dateStyle: "full",
                 timeStyle: "short",
               })}{" "}

@@ -31,7 +31,7 @@ import {
   scholarSearch,
   type TopicContent,
 } from "@/lib/education";
-import type { Lang } from "@/lib/types";
+import type { Revisions, Lang } from "@/lib/types";
 
 const icons: Record<string, LucideIcon> = {
   stress: CloudLightning,
@@ -87,6 +87,7 @@ export function ResearchLinks({ q, l }: { q: string; l: Lang }) {
   );
 }
 export function Topics({
+  revisions = {},
   l,
   onSelect,
   query = "",
@@ -96,6 +97,7 @@ export function Topics({
   onSelect: (id: string) => void;
   query?: string;
   limit?: number;
+  revisions?: Revisions;
 }) {
   const norm = (s: string) =>
     s.toLowerCase().replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/[\s‌]/g, "");
@@ -104,6 +106,7 @@ export function Topics({
       !query ||
       norm(
         [
+          ...Object.values(revisions[t.id] || {}),
           ...t.title,
           ...t.description,
           ...t.symptoms.flat(),
@@ -129,8 +132,8 @@ export function Topics({
             <TopicIcon topic={t} />
             <ArrowUpRight className="topic-arrow" aria-hidden="true" />
           </div>
-          <strong>{localized(t.title, l)}</strong>
-          <p>{localized(t.description, l)}</p>
+          <strong>{revisions[t.id]?.title || localized(t.title, l)}</strong>
+          <p>{revisions[t.id]?.description || localized(t.description, l)}</p>
           <span className="topic-read">
             {l === "fa" ? "علائم و راهکارها" : "Signs and coping tips"}
           </span>
@@ -140,6 +143,7 @@ export function Topics({
   );
 }
 export function Topic({
+  revisions = {},
   l,
   id,
   ask,
@@ -147,6 +151,7 @@ export function Topic({
   l: Lang;
   id: string;
   ask: () => void;
+  revisions?: Revisions;
 }) {
   const t = topics.find((topic) => topic.id === id);
   if (!t) return null;
@@ -160,7 +165,7 @@ export function Topic({
       <div className="topic-detail-heading">
         <TopicIcon topic={t} />
         <div>
-          <h2>{localized(t.title, l)}</h2>
+          <h2>{revisions[t.id]?.title || localized(t.title, l)}</h2>
           <p>
             {fa
               ? "راهنمای آموزشی سلامت و علوم اعصاب"
@@ -173,7 +178,7 @@ export function Topic({
           <Info />
           {fa ? "چیست؟" : "What is it?"}
         </h3>
-        <p>{localized(t.description, l)}</p>
+        <p>{revisions[t.id]?.description || localized(t.description, l)}</p>
       </section>
       <section className="topic-block">
         <h3>
@@ -181,10 +186,13 @@ export function Topic({
           {fa ? "نشانه‌های رایج" : "Common signs"}
         </h3>
         <ul className="topic-list">
-          {t.symptoms.map((s, i) => (
+          {(
+            revisions[id]?.symptoms?.split("\n").filter(Boolean) ||
+            t.symptoms.map((v) => localized(v, l))
+          ).map((s, i) => (
             <li key={i}>
               <span className="topic-bullet" aria-hidden="true" />
-              {localized(s, l)}
+              {s}
             </li>
           ))}
         </ul>
@@ -195,26 +203,29 @@ export function Topic({
           {fa ? "راهکارهای عمومی مقابله" : "General coping strategies"}
         </h3>
         <ul className="topic-list">
-          {t.coping.map((s, i) => (
+          {(
+            revisions[id]?.coping?.split("\n").filter(Boolean) ||
+            t.coping.map((v) => localized(v, l))
+          ).map((s, i) => (
             <li key={i}>
               <CheckCircle2 size={18} aria-hidden="true" />
-              {localized(s, l)}
+              {s}
             </li>
           ))}
         </ul>
       </section>
       <section className="topic-block">
-        <h3>{localized(insights[id][0], l)}</h3>
-        <p>{localized(insights[id][1], l)}</p>
+        <h3>{revisions[id]?.prompt || localized(insights[id][0], l)}</h3>
+        <p>{revisions[id]?.detail || localized(insights[id][1], l)}</p>
         <h3>{fa ? "برای امتحان کردن" : "Try this"}</h3>
-        <p>{localized(insights[id][2], l)}</p>
+        <p>{revisions[id]?.exercise || localized(insights[id][2], l)}</p>
       </section>
       <section className="topic-help">
         <h3>
           <CircleAlert />
           {fa ? "چه زمانی کمک بگیریم؟" : "When to seek help"}
         </h3>
-        <p>{localized(t.help, l)}</p>
+        <p>{revisions[id]?.help || localized(t.help, l)}</p>
       </section>
       <small>
         {fa
@@ -276,7 +287,7 @@ export function Research({ l }: { l: Lang }) {
     </section>
   );
 }
-export function About({ l }: { l: Lang }) {
+export function About({ l, bio }: { l: Lang; bio?: string }) {
   const fa = l === "fa";
   return (
     <section className="panel stack">
@@ -285,9 +296,10 @@ export function About({ l }: { l: Lang }) {
       </div>
       <h2>{fa ? "درباره دکتر احسان فصاحت" : "About Dr. Ehsan Fesahat"}</h2>
       <p>
-        {fa
-          ? "دکترای پژوهشی علوم اعصاب، علوم روان‌شناختی و روان‌پزشکی و علوم حرکتی از دانشگاه ورونا، ایتالیا. فعالیت پژوهشی من با تمرکز بر علوم شناختی، یادگیری، توجه، تصمیم‌گیری و روش‌های تحلیل رفتار و داده است. هدف این پلتفرم ارائه دانش علمی قابل فهم به فارسی و انگلیسی است."
-          : "Research doctorate in Neuroscience, Psychological and Psychiatric Sciences, and Movement Sciences, University of Verona, Italy. My research focuses on cognition, learning, attention, decision-making, behavioral methods and data analysis. This platform makes scientific knowledge accessible in Persian and English."}
+        {bio ||
+          (fa
+            ? "دکترای پژوهشی علوم اعصاب، علوم روان‌شناختی و روان‌پزشکی و علوم حرکتی از دانشگاه ورونا، ایتالیا. فعالیت پژوهشی من با تمرکز بر علوم شناختی، یادگیری، توجه، تصمیم‌گیری و روش‌های تحلیل رفتار و داده است. هدف این پلتفرم ارائه دانش علمی قابل فهم به فارسی و انگلیسی است."
+            : "Research doctorate in Neuroscience, Psychological and Psychiatric Sciences, and Movement Sciences, University of Verona, Italy. My research focuses on cognition, learning, attention, decision-making, behavioral methods and data analysis. This platform makes scientific knowledge accessible in Persian and English.")}
       </p>
       <h3>{fa ? "تحصیلات و پژوهش" : "Education and research"}</h3>
       <ul className="list-disc ps-6 space-y-3">

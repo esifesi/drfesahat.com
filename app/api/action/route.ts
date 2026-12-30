@@ -31,6 +31,42 @@ const input = z.discriminatedUnion("op", [
     answer: text,
     state: z.enum(["draft", "review", "published"]),
   }),
+  z.object({
+    op: z.literal("site"),
+    lang,
+    revisions: z
+      .record(
+        z.string().regex(/^[a-z]{2,30}$/),
+        z.object({
+          title: text.max(100).optional(),
+          description: text.max(600).optional(),
+          symptoms: text.max(1000).optional(),
+          coping: text.max(1000).optional(),
+          help: text.max(500).optional(),
+          prompt: text.max(250).optional(),
+          detail: text.max(700).optional(),
+          exercise: text.max(600).optional(),
+        }),
+      )
+      .default({}),
+    home: z.object({
+      name: text.max(70).optional(),
+      hero: text.max(70).optional(),
+      accent: text.max(70).optional(),
+      tag: text.max(100).optional(),
+      intro: text.max(400).optional(),
+      credit: text.max(150).optional(),
+      bio: text.max(1600).optional(),
+    }),
+    schedule: z
+      .object({
+        start: z.number().int().min(0).max(23),
+        end: z.number().int().min(1).max(24),
+        days: z.array(z.number().int().min(0).max(6)).min(1).max(7),
+        paused: z.boolean(),
+      })
+      .refine((v) => v.start < v.end),
+  }),
   z.object({ op: z.literal("stats") }),
 ]);
 export const POST = route(input, "action", 120, async (x, c) => {
@@ -184,6 +220,25 @@ export const POST = route(input, "action", 120, async (x, c) => {
       await audit(x.state, row.id);
       break;
     }
+    case "site": {
+      need("admin");
+      checked(
+        await s
+          .from("settings")
+          .update({
+            site_config: {
+              home: x.home,
+              schedule: x.schedule,
+              revisions: x.revisions,
+            },
+          })
+          .eq("lang", x.lang)
+          .select("lang")
+          .single(),
+      );
+      await audit("site:" + x.lang);
+      break;
+    }
     case "stats": {
       need("admin");
       const count = async (table: string, state?: string) => {
@@ -198,6 +253,15 @@ export const POST = route(input, "action", 120, async (x, c) => {
         count("entries", "pending"),
         count("entries", "answered"),
         count("entries", "published"),
+        count("entries", "review"),
+        ...["requested", "confirmed"].map(async (state) => {
+          const r = await s
+            .from("appointments")
+            .select("id", { count: "exact", head: true })
+            .eq("state", state)
+            .gt("starts_at", new Date().toISOString());
+          return r.error ? null : r.count;
+        }),
       ]);
     }
   }

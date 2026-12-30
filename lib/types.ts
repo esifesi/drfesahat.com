@@ -20,7 +20,33 @@ export type Entry = {
   audio: string | null;
   owner: string | null;
 };
+export type Revisions = Record<
+  string,
+  Partial<
+    Record<
+      | "title"
+      | "description"
+      | "symptoms"
+      | "coping"
+      | "help"
+      | "prompt"
+      | "detail"
+      | "exercise",
+      string
+    >
+  >
+>;
 export type Settings = {
+  site_config?: {
+    revisions?: Revisions;
+    home?: Partial<
+      Record<
+        "name" | "tag" | "hero" | "accent" | "intro" | "credit" | "bio",
+        string
+      >
+    >;
+    schedule?: import("./calendar").Schedule;
+  };
   lang: Lang;
   brand: string;
   disclaimer: string;
