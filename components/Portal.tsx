@@ -49,7 +49,11 @@ export default function Portal({
     [ready, Y] = useState(false);
   const revisions = settings.find((s) => s.lang === l)?.site_config?.revisions;
   const copy = settings.find((s) => s.lang === l)?.site_config?.home;
-  const d = { ...messages[l], ...copy };
+  const d = {
+    ...messages[l],
+    ...copy,
+    account: p ? (l === "fa" ? "پنل من" : "My dashboard") : messages[l].account,
+  };
   const lock = useRef(false);
   useEffect(() => {
     if (!msg) return;
@@ -127,23 +131,22 @@ export default function Portal({
         const profile = profileResult.data as Profile;
         P(profile);
         if (!profile.consent_at) T("account");
-        else if (
-          !admin &&
-          params.get("tab") === "account" &&
-          sessionStorage.getItem("after-login") === "booking"
-        ) {
-          sessionStorage.removeItem("after-login");
-          history.replaceState(null, "", "/" + l + "?tab=booking");
-          T("booking");
-        }
         clearKeys(user.id);
       } else {
         P(null);
       }
     }
+    const subscription = client.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") {
+        P(null);
+        R([]);
+        if (admin) location.replace("/" + l);
+      }
+    });
     init()
       .catch(() => N(d.failed))
       .finally(() => Y(true));
+    return () => subscription.data.subscription.unsubscribe();
   }, [refresh]);
   const drawer = useRef<HTMLDialogElement>(null);
   function go(t: string) {
@@ -449,7 +452,13 @@ export default function Portal({
         </main>
       ) : (
         <main
-          className={admin ? "workspace stack desk-page" : "workspace stack"}
+          className={
+            admin
+              ? "workspace stack desk-page"
+              : tab === "account" && p
+                ? "workspace stack member-page"
+                : "workspace stack"
+          }
         >
           <div className="flex flex-wrap items-center justify-between gap-3 toolbar">
             <h2>
@@ -463,7 +472,7 @@ export default function Portal({
                   ? d[tab as keyof typeof d]
                   : d.home}
             </h2>
-            {!admin && tab !== "ask" && (
+            {!admin && tab !== "ask" && tab !== "account" && (
               <button className="primary" onClick={() => go("ask")}>
                 <MessageCircle />
                 {d.ask}

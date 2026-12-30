@@ -26,7 +26,15 @@ export async function GET(
       : code.success &&
         !(await db.auth.exchangeCodeForSession(code.data)).error;
     return NextResponse.redirect(
-      origin(req) + "/" + l + "?tab=account" + (success ? "" : "&error=1"),
+      origin(req) +
+        "/" +
+        l +
+        "?tab=account" +
+        (success
+          ? q.get("type") === "recovery" || q.get("type") === "invite"
+            ? "&view=settings"
+            : ""
+          : "&error=1"),
     );
   } catch {
     return NextResponse.redirect(

@@ -551,7 +551,6 @@ export default function BookingPage({ u }: { u: UI }) {
                 className="primary"
                 type="button"
                 onClick={() => {
-                  sessionStorage.setItem("after-login", "booking");
                   u.go("account");
                 }}
               >

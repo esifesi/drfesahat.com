@@ -1457,3 +1457,227 @@ footer small {
     padding: 12px;
   }
 }
+
+/* Personal dashboard */
+.member-page {
+  width: min(1020px, 93%);
+  margin: 26px auto 44px;
+}
+.member-banner {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border-radius: 22px;
+  padding: 26px;
+  color: white;
+  background:
+    radial-gradient(ellipse at 30% 200%, #149487 3%, transparent 60%),
+    linear-gradient(110deg, #082642, #095c65);
+}
+.member-banner > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  flex: 1;
+}
+.member-banner h2 {
+  color: white;
+  font-size: 1.55rem;
+  line-height: 1.55;
+}
+.member-banner small {
+  color: #d3f5f4;
+  display: inline-block;
+  max-width: 100%;
+}
+.member-avatar {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #effffe;
+  color: #126761;
+  font-size: 1.7rem;
+  font-weight: bold;
+}
+.member-banner button {
+  background: #ffffff14;
+  border: 1px solid #ffffff50;
+  color: white;
+}
+.member-banner button:hover {
+  background: #ffffff26;
+}
+.member-tabs,
+.member-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.member-tabs {
+  border-radius: 16px;
+  background: white;
+  padding: 6px;
+  border: 1px solid #dfeaed;
+  gap: 5px;
+}
+.member-tabs button {
+  background: transparent;
+  color: #34526a;
+  font-size: 0.95rem;
+  padding: 10px 6px;
+}
+.member-tabs button[aria-pressed="true"],
+.member-buttons button[aria-pressed="true"] {
+  background: #087873;
+  color: white;
+}
+.member-tabs button:hover:not([aria-pressed="true"]) {
+  background: #e5f5f4;
+}
+.member-metrics button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  justify-items: start;
+  padding: 19px;
+  border: 1px solid #dbe9e9;
+  background: white;
+  text-align: start;
+  border-radius: 18px;
+}
+.member-metrics strong {
+  font-size: 1.65rem;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.member-metrics span {
+  grid-column: 1/-1;
+  color: #405b72;
+  font-size: 0.95rem;
+}
+.member-metrics button:nth-child(2n) svg {
+  color: #ac5e0e;
+}
+.member-metrics button:nth-child(3) svg {
+  color: #584ca6;
+}
+.member-metrics button:hover {
+  border-color: var(--accent);
+  box-shadow: 0 6px 16px #04385212;
+}
+.member-next,
+.member-buttons,
+.member-row summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.member-next {
+  justify-content: space-between;
+  border-inline-start: 5px solid var(--accent);
+}
+.member-next h3 {
+  margin-bottom: 5px;
+}
+.member-next p,
+.member-row small {
+  color: #506779;
+}
+.member-row {
+  border-top: 1px solid #e4ecf1;
+}
+.member-row summary {
+  list-style: none;
+  padding-block: 12px 0;
+  cursor: pointer;
+  flex-wrap: nowrap;
+}
+.member-row summary::-webkit-details-marker {
+  display: none;
+}
+.member-row summary span {
+  flex: 1;
+  min-width: 0;
+}
+.member-row summary strong,
+.member-row small {
+  display: block;
+}
+.member-row summary strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.member-row[open] summary svg {
+  transform: rotate(180deg);
+}
+.member-row b {
+  background: #dff7ef;
+  color: #075e56;
+  font-size: 0.81rem;
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+.member-row b[data-pending="true"] {
+  background: #fff0d6;
+  color: #894811;
+}
+.member-row .answer {
+  margin-top: 12px;
+}
+@media (max-width: 720px) {
+  .member-banner {
+    padding: 16px;
+    gap: 10px;
+  }
+  .member-avatar {
+    width: 42px;
+    height: 42px;
+    font-size: 1.2rem;
+  }
+  .member-banner h2 {
+    font-size: 1.08rem;
+  }
+  .member-banner button {
+    padding: 8px;
+    font-size: 0.82rem;
+  }
+  .member-banner small {
+    font-size: 0.77rem;
+  }
+  .member-tabs,
+  .member-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .member-tabs button {
+    font-size: 0.84rem;
+    gap: 5px;
+  }
+  .member-metrics button,
+  .personal .panel {
+    padding: 13px;
+  }
+  .member-metrics span {
+    font-size: 0.87rem;
+  }
+  .member-buttons {
+    gap: 7px;
+  }
+  .member-buttons > * {
+    flex: 1 0 auto;
+    font-size: 0.84rem;
+  }
+  .member-row summary {
+    gap: 6px;
+  }
+  .member-row b {
+    padding: 4px 6px;
+    font-size: 0.74rem;
+    max-width: 42%;
+  }
+  .personal .session-head button {
+    font-size: 0.82rem;
+    padding: 9px;
+  }
+}

@@ -1,3 +1,4 @@
+import PersonalPanel from "./PersonalPanel";
 import { useState, useEffect } from "react";
 import { api, db, clearKeys, UI, googleEnabled } from "@/lib/client";
 export default function Account({ u }: { u: UI }) {
@@ -46,65 +47,62 @@ export default function Account({ u }: { u: UI }) {
   };
   if (p)
     return (
-      <section className="panel stack">
-        <h2>{p.email}</h2>
-        <small>{d[p.role]}</small>
-        {!p.consent_at && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              run(async () => {
-                await api({ op: "consent", accept: true });
-                u.refresh();
-              });
-            }}
-          >
-            {consent}
-            <button>{d.save}</button>
-          </form>
-        )}
-        <label>
-          {d.fullName}
-          <input value={name} onChange={(e) => N(e.target.value)} />
-        </label>
-        <button
-          onClick={() =>
-            run(async () => {
-              await api({ op: "name", name });
-              u.refresh();
-              return "done";
-            })
-          }
-        >
-          {d.save}
-        </button>
-        <label>
-          {d.password}
-          <input
-            type="password"
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => P(e.target.value)}
-          />
-        </label>
-        <button
-          disabled={password.length < 8}
-          onClick={() =>
-            run(async () => {
-              if ((await db!.auth.updateUser({ password })).error)
-                throw Error("authError");
-              P("");
-              return "done";
-            })
-          }
-        >
-          {d.update}
-        </button>
-        <button onClick={() => run(() => leave())}>{d.logout}</button>
-        <button className="danger" onClick={() => run(() => leave(true))}>
-          {d.delete}
-        </button>
-      </section>
+      <PersonalPanel
+        key={p.id}
+        u={u}
+        leave={() => leave()}
+        settings={
+          <section className="panel stack">
+            <h2>{p.email}</h2>
+            <small>{d[p.role]}</small>
+            <label>
+              {d.fullName}
+              <input
+                maxLength={100}
+                value={name}
+                onChange={(e) => N(e.target.value)}
+              />
+            </label>
+            <button
+              onClick={() =>
+                run(async () => {
+                  await api({ op: "name", name });
+                  u.refresh();
+                  return "done";
+                })
+              }
+            >
+              {d.save}
+            </button>
+            <label>
+              {d.password}
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => P(e.target.value)}
+              />
+            </label>
+            <button
+              disabled={password.length < 8}
+              onClick={() =>
+                run(async () => {
+                  if ((await db!.auth.updateUser({ password })).error)
+                    throw Error("authError");
+                  P("");
+                  return "done";
+                })
+              }
+            >
+              {d.update}
+            </button>
+
+            <button className="danger" onClick={() => run(() => leave(true))}>
+              {d.delete}
+            </button>
+          </section>
+        }
+      />
     );
   return (
     <form
@@ -139,13 +137,13 @@ export default function Account({ u }: { u: UI }) {
             if (result.error.status === 429) throw Error("rate");
             throw Error("authError");
           }
-          if (mode === "login") {
-            const next =
-              sessionStorage.getItem("after-login") === "booking"
-                ? "booking"
-                : "ask";
-            sessionStorage.removeItem("after-login");
-            location.assign("/" + l + "?tab=" + next);
+          if (
+            mode === "login" ||
+            (mode === "signup" &&
+              "session" in result.data &&
+              result.data.session)
+          ) {
+            location.replace("/" + l + "?tab=account");
             return;
           }
           P("");
