@@ -6,7 +6,14 @@ import "@fontsource/vazirmatn/700.css";
 import { notFound } from "next/navigation";
 export const metadata = {
   title: "Dr. Ehsan Fesahat | دکتر احسان فصاحت",
-  icons: { icon: "/ef.png" },
+  icons: {
+    icon: [
+      { url: "/ef-icons/tab-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/ef-icons/tab-48.png", sizes: "48x48", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico?ef=1",
+    apple: { url: "/apple-touch-icon.png?ef=1", sizes: "180x180", type: "image/png" },
+  },
 };
 export default async function Layout({
   children,
